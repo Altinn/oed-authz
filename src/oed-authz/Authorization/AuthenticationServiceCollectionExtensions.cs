@@ -70,13 +70,14 @@ public static class AuthenticationServiceCollectionExtensions
                             }
                         }
 
-                        // Records which issuers real callers use, so issuer enforcement can be verified per environment
+                        // Records which issuers real callers use, so issuer enforcement can be verified per environment.
+                        // Accepted issuers log at Debug, below the deployed minimum; rejected ones at Warning.
                         if (!string.IsNullOrEmpty(authHeader))
                         {
                             var logger = context.RequestServices.GetRequiredService<ILoggerFactory>()
                                 .CreateLogger("oed_authz.Authentication.IssuerSelector");
                             logger.Log(
-                                scheme == Constants.RejectedIssuerAuthentication ? LogLevel.Warning : LogLevel.Information,
+                                scheme == Constants.RejectedIssuerAuthentication ? LogLevel.Warning : LogLevel.Debug,
                                 "Bearer token with issuer {TokenIssuer} on {Path} forwarded to authentication scheme {AuthenticationScheme}",
                                 issuer ?? "(unreadable)", context.Request.Path.Value, scheme);
                         }
