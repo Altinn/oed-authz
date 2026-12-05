@@ -70,17 +70,6 @@ public static class AuthenticationServiceCollectionExtensions
                             }
                         }
 
-                        // Records which issuers real callers use, so issuer enforcement can be verified per environment
-                        if (!string.IsNullOrEmpty(authHeader))
-                        {
-                            var logger = context.RequestServices.GetRequiredService<ILoggerFactory>()
-                                .CreateLogger("oed_authz.Authentication.IssuerSelector");
-                            logger.Log(
-                                scheme == Constants.RejectedIssuerAuthentication ? LogLevel.Warning : LogLevel.Information,
-                                "Bearer token with issuer {TokenIssuer} on {Path} forwarded to authentication scheme {AuthenticationScheme}",
-                                issuer ?? "(unreadable)", context.Request.Path.Value, scheme);
-                        }
-
                         return scheme;
                     };
                 })
