@@ -2,8 +2,6 @@ using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Logging;
-using Microsoft.IdentityModel.Tokens;
-using Microsoft.Net.Http.Headers;
 using oed_authz.Authorization;
 using oed_authz.HealthChecks;
 using oed_authz.Infrastructure.Database;
@@ -12,7 +10,6 @@ using oed_authz.Interfaces;
 using oed_authz.Repositories;
 using oed_authz.Services;
 using oed_authz.Settings;
-using oed_authz.Utils;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -68,76 +65,8 @@ builder.Services.AddLogging(logging =>
 });
 
 builder.Services.AddProblemDetails();
-builder.Services.AddAuthentication(options =>
-    {
-        options.DefaultScheme = Constants.MaskinportenOrAltinnAuthentication;
-        options.DefaultChallengeScheme = Constants.MaskinportenOrAltinnAuthentication;
-    })
-    // Add support for the Oauth2 with Maskinporten as issuer
-    .AddJwtBearer(Constants.MaskinportenAuthentication, options =>
-    {
-        options.MetadataAddress =
-            builder.Configuration.GetSection(Constants.ConfigurationSectionGeneralSettings)[
-                nameof(GeneralSettings.MaskinportenOauth2WellKnownEndpoint)]!;
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuerSigningKey = true,
-            ValidateIssuer = false,
-            ValidateAudience = false,
-            RequireExpirationTime = true,
-            ValidateLifetime = true,
-            ClockSkew = TimeSpan.Zero
-        };
-    })
-    // Add support for Oauth2 with Maskinporten as issuer (auxillary). Used to support "ver" as well as "test"
-    // in non-production environments
-    .AddJwtBearer(Constants.MaskinportenAuxillaryAuthentication, options =>
-    {
-        options.MetadataAddress =
-            builder.Configuration.GetSection(Constants.ConfigurationSectionGeneralSettings)[
-                nameof(GeneralSettings.MaskinportenAuxillaryOauth2WellKnownEndpoint)]!;
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuerSigningKey = true,
-            ValidateIssuer = false,
-            ValidateAudience = false,
-            RequireExpirationTime = true,
-            ValidateLifetime = true,
-            ClockSkew = TimeSpan.Zero
-        };
-    })
-    .AddPolicyScheme(Constants.MaskinportenOrAltinnAuthentication, Constants.MaskinportenOrAltinnAuthentication, options =>
-    {
-        options.ForwardDefaultSelector = context =>
-        {
-            var authHeader = context.Request.Headers[HeaderNames.Authorization].ToString();
-            if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
-            {
-                var token = authHeader["Bearer ".Length..].Trim();
-                var issuer = JwtReader.GetIssuerFromJwt(token);
 
-                if (issuer is not null)
-                {
-                    var mpIssuerSetting = builder.Configuration.GetSection(Constants.ConfigurationSectionGeneralSettings)[
-                    nameof(GeneralSettings.MaskinportenOauth2WellKnownEndpoint)]!;
-                    var mpAuxillaryIssuerSetting = builder.Configuration.GetSection(Constants.ConfigurationSectionGeneralSettings)[
-                        nameof(GeneralSettings.MaskinportenAuxillaryOauth2WellKnownEndpoint)]!;
-
-                    var issuerUri = new Uri(issuer);
-                    if (mpAuxillaryIssuerSetting.Contains(issuerUri.Host))
-                    {
-                        return Constants.MaskinportenAuxillaryAuthentication;
-                    }
-                    else if (mpIssuerSetting.Contains(issuerUri.Host))
-                    {
-                        return Constants.MaskinportenAuthentication;
-                    }
-                }
-            }
-
-            return Constants.MaskinportenAuxillaryAuthentication;
-        };
-    });
+builder.Services.AddOedAuthzAuthentication(builder.Configuration);
 
 builder.Services.AddAuthorization(options =>
 {
