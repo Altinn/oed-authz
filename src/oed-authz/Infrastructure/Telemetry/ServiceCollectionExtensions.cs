@@ -1,4 +1,5 @@
 using Azure.Monitor.OpenTelemetry.AspNetCore;
+using OpenTelemetry.Logs;
 
 namespace oed_authz.Infrastructure.Telemetry;
 
@@ -19,6 +20,7 @@ public static class ServiceCollectionExtensions
                 return services;
 
             services.AddOpenTelemetry().UseAzureMonitor(ConfigureSampling);
+            services.Configure<OpenTelemetryLoggerOptions>(options => options.IncludeScopes = true);
 
             return services;
         }

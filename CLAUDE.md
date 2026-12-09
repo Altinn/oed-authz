@@ -85,7 +85,13 @@ Two JWT handlers registered under a policy scheme that routes by the token's iss
 | `Maskinporten` / `MaskinportenOauth2WellKnownEndpoint` | Altinn platform: `platform.altinn.no` / `platform.tt02.altinn.no` | `test.maskinporten.no` |
 | `MaskinportenAuxillary` / `MaskinportenAuxillaryOauth2WellKnownEndpoint` | Maskinporten: `maskinporten.no` / `test.maskinporten.no` | `platform.tt02.altinn.no` |
 
-So production Maskinporten tokens are validated by `MaskinportenAuxillary`; it is not a non-prod-only scheme. The routing only picks a scheme; each scheme validates issuer and signature against its own metadata, and a token from any other issuer goes to `RejectedIssuerAuthenticationHandler`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:90cbf60e6abd19d0833a6a51c9d144856d3f63f532f18a0b59ad9f6a79860a83 -->
+
+So production Maskinporten tokens are validated by `MaskinportenAuxillary`; it is not a non-prod-only scheme. The selector routes a token to the bearer scheme whose configured endpoint host matches the issuer host, regardless of the issuer path. If the issuer host matches neither endpoint, the selector routes the token to `RejectedIssuerAuthenticationHandler`. The selected bearer scheme still validates the full issuer and signature against its own metadata.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Event handler uses a query parameter secret (`OedEventAuthKey`) instead of JWT.
 
@@ -116,7 +122,13 @@ Local development connection strings (from `appsettings.Development.json`):
 }
 ```
 
-Optional: set `APPLICATIONINSIGHTS_CONNECTION_STRING` env var to enable telemetry. It goes through the Azure Monitor OpenTelemetry distro (`Infrastructure/Telemetry/ServiceCollectionExtensions.cs`) with sampling off, so every request and log line is kept. Log levels for Application Insights are set under `Logging:OpenTelemetry` in `appsettings.json`; a `Logging:ApplicationInsights` section no longer has any effect.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:470d91f42731b58a672697ba6ceef5c02c74d33d0816643473241e85be405914 -->
+
+Optional: set `APPLICATIONINSIGHTS_CONNECTION_STRING` env var to enable telemetry. It goes through the Azure Monitor OpenTelemetry distro (`Infrastructure/Telemetry/ServiceCollectionExtensions.cs`) with sampling disabled. Sampling does not discard logs that pass the configured levels. The `Logging:OpenTelemetry` settings in `appsettings.json` set `Microsoft.AspNetCore` to `Warning`, so its `Information` logs are filtered out. A `Logging:ApplicationInsights` section no longer has any effect.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Claude Automations
 
