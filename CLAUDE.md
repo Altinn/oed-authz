@@ -116,7 +116,7 @@ Local development connection strings (from `appsettings.Development.json`):
 }
 ```
 
-Optional: set `APPLICATIONINSIGHTS_CONNECTION_STRING` env var to enable telemetry. It goes through the Azure Monitor OpenTelemetry distro (`Infrastructure/Telemetry/ServiceCollectionExtensions.cs`) with sampling off: sampling drops no request, and no log line that passes the configured log levels. The log levels still filter: `Logging:OpenTelemetry` in `appsettings.json` keeps `Microsoft.AspNetCore` at `Warning`, so ASP.NET Core's per-request Information logs are never sent. A `Logging:ApplicationInsights` section no longer has any effect. Log scopes are included (`IncludeScopes`), so the `Consumer` that `ConsumerLoggingMiddleware` adds reaches each log line's custom dimensions.
+Optional: set `APPLICATIONINSIGHTS_CONNECTION_STRING` env var to enable telemetry. It goes through the Azure Monitor OpenTelemetry distro (`Infrastructure/Telemetry/ServiceCollectionExtensions.cs`) with sampling off: sampling drops no request, and no log line that passes the configured log levels. The log levels still filter: `Logging:OpenTelemetry` in `appsettings.json` keeps `Microsoft.AspNetCore` at `Warning`, so ASP.NET Core's per-request Information logs are never sent. A `Logging:ApplicationInsights` section no longer has any effect. Log scopes are included (`IncludeScopes`), so the `Consumer` that `ConsumerLoggingMiddleware` adds reaches each log line's custom dimensions. The middleware also tags the request itself with `Consumer` (`customDimensions.Consumer` in `requests`, `Unknown` without a consumer claim): in production most calls write no log line at Information, so use `requests` to see who calls the API.
 
 ## Claude Automations
 
