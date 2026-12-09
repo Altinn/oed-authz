@@ -85,13 +85,7 @@ Two JWT handlers registered under a policy scheme that routes by the token's iss
 | `Maskinporten` / `MaskinportenOauth2WellKnownEndpoint` | Altinn platform: `platform.altinn.no` / `platform.tt02.altinn.no` | `test.maskinporten.no` |
 | `MaskinportenAuxillary` / `MaskinportenAuxillaryOauth2WellKnownEndpoint` | Maskinporten: `maskinporten.no` / `test.maskinporten.no` | `platform.tt02.altinn.no` |
 
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:90cbf60e6abd19d0833a6a51c9d144856d3f63f532f18a0b59ad9f6a79860a83 -->
-
-So production Maskinporten tokens are validated by `MaskinportenAuxillary`; it is not a non-prod-only scheme. The selector routes a token to the bearer scheme whose configured endpoint host matches the issuer host, regardless of the issuer path. If the issuer host matches neither endpoint, the selector routes the token to `RejectedIssuerAuthenticationHandler`. The selected bearer scheme still validates the full issuer and signature against its own metadata.
-
-<!-- /coderabbit-ai-generated:v1 -->
+So production Maskinporten tokens are validated by `MaskinportenAuxillary`; it is not a non-prod-only scheme. The routing compares only the issuer's **host** with each endpoint's host, so a token whose issuer has a matching host but another path still goes to that bearer scheme. The selected scheme then validates the full issuer and the signature against its own metadata, which is where such a token fails. Only a token whose issuer host matches neither endpoint (or that has no readable issuer) goes to `RejectedIssuerAuthenticationHandler`.
 
 Event handler uses a query parameter secret (`OedEventAuthKey`) instead of JWT.
 
@@ -122,13 +116,7 @@ Local development connection strings (from `appsettings.Development.json`):
 }
 ```
 
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:470d91f42731b58a672697ba6ceef5c02c74d33d0816643473241e85be405914 -->
-
-Optional: set `APPLICATIONINSIGHTS_CONNECTION_STRING` env var to enable telemetry. It goes through the Azure Monitor OpenTelemetry distro (`Infrastructure/Telemetry/ServiceCollectionExtensions.cs`) with sampling disabled. Sampling does not discard logs that pass the configured levels. The `Logging:OpenTelemetry` settings in `appsettings.json` set `Microsoft.AspNetCore` to `Warning`, so its `Information` logs are filtered out. A `Logging:ApplicationInsights` section no longer has any effect.
-
-<!-- /coderabbit-ai-generated:v1 -->
+Optional: set `APPLICATIONINSIGHTS_CONNECTION_STRING` env var to enable telemetry. It goes through the Azure Monitor OpenTelemetry distro (`Infrastructure/Telemetry/ServiceCollectionExtensions.cs`) with sampling off: sampling drops no request, and no log line that passes the configured log levels. The log levels still filter: `Logging:OpenTelemetry` in `appsettings.json` keeps `Microsoft.AspNetCore` at `Warning`, so ASP.NET Core's per-request Information logs are never sent. A `Logging:ApplicationInsights` section no longer has any effect. Log scopes are included (`IncludeScopes`), so the `Consumer` that `ConsumerLoggingMiddleware` adds reaches each log line's custom dimensions.
 
 ## Claude Automations
 

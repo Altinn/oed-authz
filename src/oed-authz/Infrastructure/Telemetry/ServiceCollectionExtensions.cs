@@ -20,6 +20,9 @@ public static class ServiceCollectionExtensions
                 return services;
 
             services.AddOpenTelemetry().UseAzureMonitor(ConfigureSampling);
+
+            // Log scopes become custom dimensions only with IncludeScopes, which is off by default. The classic SDK
+            // always sent them; ConsumerLoggingMiddleware puts the caller's "Consumer" on every log line through one.
             services.Configure<OpenTelemetryLoggerOptions>(options => options.IncludeScopes = true);
 
             return services;

@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using oed_authz.Infrastructure.Telemetry;
+using OpenTelemetry.Logs;
 using OpenTelemetry.Trace;
 
 namespace oed_authz.UnitTests.Infrastructure;
@@ -59,6 +60,16 @@ public class TelemetryRegistrationTests
             .Select(p => p.GetType().GetCustomAttributes(typeof(ProviderAliasAttribute), false)
                 .Cast<ProviderAliasAttribute>().SingleOrDefault()?.Alias)
             .Should().Contain("OpenTelemetry");
+    }
+
+    [Fact]
+    public void AddOedAuthzTelemetry_WithConnectionString_IncludesLogScopes()
+    {
+        // ConsumerLoggingMiddleware adds the caller's Consumer to every log line through a scope.
+        using var provider = BuildProvider(ConnectionString);
+
+        provider.GetRequiredService<IOptionsMonitor<OpenTelemetryLoggerOptions>>().Get(Options.DefaultName)
+            .IncludeScopes.Should().BeTrue();
     }
 
     [Theory]
