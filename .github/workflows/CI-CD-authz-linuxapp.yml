@@ -76,22 +76,13 @@ jobs:
           tenant-id: ${{ env.AZURE_TENANT_ID }}
           subscription-id: ${{ env.TEST_SUBSCRIPTION_ID }}
 
-      # The running app is not touched until the swap, which first warms the slot up on /health/details
-      # (WEBSITE_SWAP_WARMUP_PING_PATH) and stops if it does not answer 200.
-      - name: Deploy to the staging slot (Test)
+      # tt02 runs on B2, which has no slots, so test is deployed in place: a few failed requests during
+      # the deploy are accepted there. Prod deploys to its staging slot and swaps.
+      - name: Deploy to Azure App Service (Test)
         uses: azure/webapps-deploy@v3
         with:
           app-name: "${{ env.TEST_APP_SERVICE_NAME }}"
-          slot-name: staging
           package: ./publish/
-
-      - name: Swap the staging slot into production (Test)
-        run: >
-          az webapp deployment slot swap
-          --resource-group "${{ env.TEST_RESOURCE_GROUP_NAME }}"
-          --name "${{ env.TEST_APP_SERVICE_NAME }}"
-          --slot staging
-          --target-slot production
 
   deploy-to-prod:
     name: Deploy to Production Environment
