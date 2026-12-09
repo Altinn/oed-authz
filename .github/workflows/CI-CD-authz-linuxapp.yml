@@ -107,11 +107,6 @@ jobs:
       contents: read
 
     steps:
-      - name: Await Manual Approval
-        if: ${{ github.ref == 'refs/heads/main' }}
-        run: |
-          echo "Waiting for manual approval"
-          echo "::pause::"
       - name: Download Build Artifacts
         uses: actions/download-artifact@v4
         with:
