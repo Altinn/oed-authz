@@ -78,9 +78,14 @@ test/oed-authz.IntegrationTests/ xUnit + Testcontainers.PostgreSQL (requires Doc
 
 ### Authentication
 
-Two Maskinporten JWT handlers registered under a policy scheme that routes by issuer:
-- Primary: `test.maskinporten.no` (production uses the production endpoint)
-- Auxiliary: `platform.tt02.altinn.no` (non-prod only)
+Two JWT handlers registered under a policy scheme that routes by the token's issuer host. **The scheme names do not say what they validate in deployed environments**: dd-infrastructure (`web-app-authz.tf`) sets the two well-known endpoints the other way round from the local `appsettings.json` defaults, in TT02 and production alike.
+
+| Scheme / setting | Deployed (prod / TT02) | Local default |
+|---|---|---|
+| `Maskinporten` / `MaskinportenOauth2WellKnownEndpoint` | Altinn platform: `platform.altinn.no` / `platform.tt02.altinn.no` | `test.maskinporten.no` |
+| `MaskinportenAuxillary` / `MaskinportenAuxillaryOauth2WellKnownEndpoint` | Maskinporten: `maskinporten.no` / `test.maskinporten.no` | `platform.tt02.altinn.no` |
+
+So production Maskinporten tokens are validated by `MaskinportenAuxillary`; it is not a non-prod-only scheme. The routing only picks a scheme; each scheme validates issuer and signature against its own metadata, and a token from any other issuer goes to `RejectedIssuerAuthenticationHandler`.
 
 Event handler uses a query parameter secret (`OedEventAuthKey`) instead of JWT.
 
@@ -111,7 +116,7 @@ Local development connection strings (from `appsettings.Development.json`):
 }
 ```
 
-Optional: set `APPLICATIONINSIGHTS_CONNECTION_STRING` env var to enable telemetry.
+Optional: set `APPLICATIONINSIGHTS_CONNECTION_STRING` env var to enable telemetry. It goes through the Azure Monitor OpenTelemetry distro (`Infrastructure/Telemetry/ServiceCollectionExtensions.cs`) with sampling off, so every request and log line is kept. Log levels for Application Insights are set under `Logging:OpenTelemetry` in `appsettings.json`; a `Logging:ApplicationInsights` section no longer has any effect.
 
 ## Claude Automations
 
