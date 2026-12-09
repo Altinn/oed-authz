@@ -7,6 +7,9 @@ on:
   workflow_dispatch:
 env:
   DOTNET_VERSION: "11.x" # Global environment variables
+  AZURE_TENANT_ID: "cd0026d8-283b-4a55-9bfa-d0ef4a8ba21c"
+  TEST_SUBSCRIPTION_ID: "7b6f8f15-3a3e-43a2-b6ac-8eb6c06ad103"
+  TEST_RESOURCE_GROUP_NAME: "altinn-digdir-oed-tt02-rg"
   TEST_APP_SERVICE_NAME: "oed-test-authz-app-74193"
   PROD_APP_SERVICE_NAME: "oed-prod-authz-app-linux"
   PROD_RESOURCE_GROUP_NAME: "altinn-digdir-oed-rg"
@@ -53,6 +56,10 @@ jobs:
     needs: build
     environment:
       name: test
+    # id-token for the OIDC login to Azure
+    permissions:
+      id-token: write
+      contents: read
 
     steps:
       - name: Download Build Artifacts
@@ -61,12 +68,29 @@ jobs:
           name: published-artifacts
           path: ./publish/
 
-      - name: Deploy to Azure App Service (Test)
+      - name: Log in to Azure (Test)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.TEST_SUBSCRIPTION_ID }}
+
+      # The running app is not touched until the swap, which first warms the slot up on /health/details
+      # (WEBSITE_SWAP_WARMUP_PING_PATH) and stops if it does not answer 200.
+      - name: Deploy to the staging slot (Test)
         uses: azure/webapps-deploy@v3
         with:
-          app-name: "${{ env.TEST_APP_SERVICE_NAME}}"
-          publish-profile: ${{ secrets.PUBLISH_PROFILE_LINUX }}
+          app-name: "${{ env.TEST_APP_SERVICE_NAME }}"
+          slot-name: staging
           package: ./publish/
+
+      - name: Swap the staging slot into production (Test)
+        run: >
+          az webapp deployment slot swap
+          --resource-group "${{ env.TEST_RESOURCE_GROUP_NAME }}"
+          --name "${{ env.TEST_APP_SERVICE_NAME }}"
+          --slot staging
+          --target-slot production
 
   deploy-to-prod:
     name: Deploy to Production Environment
