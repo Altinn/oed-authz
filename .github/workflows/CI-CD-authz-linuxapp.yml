@@ -75,7 +75,7 @@ jobs:
           tenant-id: ${{ env.AZURE_TENANT_ID }}
           subscription-id: ${{ env.TEST_SUBSCRIPTION_ID }}
 
-      # The running app is not touched until the swap, which first warms the slot up on /health
+      # The running app is not touched until the swap, which first warms the slot up on /health/details
       # (WEBSITE_SWAP_WARMUP_PING_PATH) and stops if it does not answer 200.
       - name: Deploy to the staging slot (Test)
         uses: azure/webapps-deploy@v3
