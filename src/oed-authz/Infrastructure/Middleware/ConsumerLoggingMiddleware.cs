@@ -1,18 +1,25 @@
-﻿namespace oed_authz.Infrastructure.Middleware;
+﻿using Microsoft.AspNetCore.Http.Features;
+
+namespace oed_authz.Infrastructure.Middleware;
 
 public class ConsumerLoggingMiddleware(
     RequestDelegate next, 
     ILogger<ConsumerLoggingMiddleware> logger)
 {
     private const string ConsumerClaimType = "consumer";
+    private const string ConsumerTag = "Consumer";
 
     public async Task InvokeAsync(HttpContext context)
     {
-        var consumer = context.User.Claims.FirstOrDefault(c => c.Type == ConsumerClaimType)?.Value;
+        var consumer = context.User.Claims.FirstOrDefault(c => c.Type == ConsumerClaimType)?.Value ?? "Unknown";
         var state = new Dictionary<string, object>
         {
-            { "Consumer", consumer ?? "Unknown" }
+            { "Consumer", consumer }
         };
+
+        // Also on the request itself, so every call records its caller in the requests table: most calls
+        // write no log line at Information in production, so the log scope alone no longer says who called.
+        context.Features.Get<IHttpActivityFeature>()?.Activity.SetTag(ConsumerTag, consumer);
 
         using (logger.BeginScope(state))
         {
