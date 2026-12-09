@@ -6,6 +6,7 @@ using oed_authz.Authorization;
 using oed_authz.HealthChecks;
 using oed_authz.Infrastructure.Database;
 using oed_authz.Infrastructure.Middleware;
+using oed_authz.Infrastructure.Telemetry;
 using oed_authz.Interfaces;
 using oed_authz.Repositories;
 using oed_authz.Services;
@@ -36,33 +37,8 @@ builder.Services.AddOedAuthzDatabase(builder.Configuration);
 builder.Services.AddControllers();
 builder.Services.AddHttpContextAccessor();
 
-var appInsightsConnectionString = Environment.GetEnvironmentVariable("APPLICATIONINSIGHTS_CONNECTION_STRING");
-if (!string.IsNullOrEmpty(appInsightsConnectionString))
-{
-    builder.Services.AddApplicationInsightsTelemetry(options =>
-    {
-        options.ConnectionString = appInsightsConnectionString;
-    });
-    builder.Services.AddLogging(logging =>
-    {
-        logging.AddApplicationInsights();
-    });
-}
-else
-{
-    // Add logging to console if no Application Insights connection string is found
-    builder.Services.AddLogging();
-}
+builder.Services.AddOedAuthzTelemetry(builder.Configuration);
 
-builder.Services.AddApplicationInsightsTelemetry(options =>
-{
-    options.ConnectionString = builder.Configuration["ApplicationInsights:ConnectionString"];
-});
-
-builder.Services.AddLogging(logging =>
-{
-    logging.AddApplicationInsights();
-});
 
 builder.Services.AddProblemDetails();
 
