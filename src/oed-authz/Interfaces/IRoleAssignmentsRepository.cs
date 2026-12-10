@@ -15,4 +15,6 @@ public interface IRoleAssignmentsRepository
     /// Joins the caller's transaction when one is already open, and leaves committing it to the caller.
     /// </summary>
     public Task<T> InTransaction<T>(Func<Task<T>> work);
+    /// <inheritdoc cref="InTransaction{T}"/>
+    public Task InTransaction(Func<Task> work);
 }

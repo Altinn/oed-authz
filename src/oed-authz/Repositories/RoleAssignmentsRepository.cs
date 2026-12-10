@@ -75,4 +75,11 @@ public class RoleAssignmentsRepository : IRoleAssignmentsRepository
         await transaction.CommitAsync();
         return result;
     }
+
+    public Task InTransaction(Func<Task> work) =>
+        InTransaction(async () =>
+        {
+            await work();
+            return true;
+        });
 }

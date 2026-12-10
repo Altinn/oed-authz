@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using oed_authz.Infrastructure.Database;
-using oed_authz.Interfaces;
 using oed_authz.Models;
 using oed_authz.Repositories;
 using oed_authz.Services;
@@ -84,26 +83,6 @@ public class ProxyManagementServiceRemoveTests(DatabaseFixture databaseFixture)
         await using var retryContext = CreateDbContext();
         var retried = await new ProxyManagementService(new RoleAssignmentsRepository(retryContext)).Remove(CreateRequest(estateSsn));
         retried.Should().BeTrue();
-    }
-
-    /// <summary>
-    /// Fails the read that starts UpdateProxyRoleAssigments, which comes after Remove's delete.
-    /// </summary>
-    private sealed class FailingEstateReadRepository(IRoleAssignmentsRepository inner) : IRoleAssignmentsRepository
-    {
-        public Task<List<RoleAssignment>> GetRoleAssignmentsForEstate(string estateSsn) =>
-            throw new InvalidOperationException("Simulated failure in the collective proxy update");
-
-        public Task<List<RoleAssignment>> GetRoleAssignmentsForPerson(string estateSsn, string recipientSsn) =>
-            inner.GetRoleAssignmentsForPerson(estateSsn, recipientSsn);
-
-        public Task<List<RoleAssignment>> GetAllRoleAssignmentsForPerson(string ssn) => inner.GetAllRoleAssignmentsForPerson(ssn);
-
-        public Task AddRoleAssignment(RoleAssignment roleAssignment) => inner.AddRoleAssignment(roleAssignment);
-
-        public Task<int> RemoveRoleAssignment(RoleAssignment roleAssignment) => inner.RemoveRoleAssignment(roleAssignment);
-
-        public Task<T> InTransaction<T>(Func<Task<T>> work) => inner.InTransaction(work);
     }
 
     private async Task SeedHeirWithProxy(string estateSsn)
