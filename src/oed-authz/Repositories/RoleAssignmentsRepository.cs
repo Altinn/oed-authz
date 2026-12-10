@@ -62,4 +62,17 @@ public class RoleAssignmentsRepository : IRoleAssignmentsRepository
                 && ra.HeirSsn == roleAssignment.HeirSsn)
             .ExecuteDeleteAsync();
     }
+
+    public async Task<T> InTransaction<T>(Func<Task<T>> work)
+    {
+        if (_dbContext.Database.CurrentTransaction is not null)
+        {
+            return await work();
+        }
+
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+        var result = await work();
+        await transaction.CommitAsync();
+        return result;
+    }
 }

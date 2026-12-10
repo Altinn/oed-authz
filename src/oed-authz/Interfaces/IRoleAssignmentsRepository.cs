@@ -10,4 +10,9 @@ public interface IRoleAssignmentsRepository
     public Task AddRoleAssignment(RoleAssignment roleAssignment);
     /// <returns>The number of role assignments removed, 0 when none matched.</returns>
     public Task<int> RemoveRoleAssignment(RoleAssignment roleAssignment);
+    /// <summary>
+    /// Runs <paramref name="work"/> in a database transaction and commits it when the work succeeds.
+    /// Joins the caller's transaction when one is already open, and leaves committing it to the caller.
+    /// </summary>
+    public Task<T> InTransaction<T>(Func<Task<T>> work);
 }

@@ -43,10 +43,14 @@ public class ProxyManagementService : IProxyManagementService
             RoleCode = proxyManagementRequest.ProxyRoleAssignment.RoleCode
         };
 
-        var removed = await _oedRoleRepositoryService.RemoveRoleAssignment(roleAssignment);
-        await UpdateProxyRoleAssigments(proxyManagementRequest.EstateSsn);
-
-        return removed > 0;
+        // One transaction: if the collective proxy update fails, the delete rolls back with it. Otherwise the
+        // caller's retry would find nothing to delete, get a 404, and oed would never notify the recipient.
+        return await _oedRoleRepositoryService.InTransaction(async () =>
+        {
+            var removed = await _oedRoleRepositoryService.RemoveRoleAssignment(roleAssignment);
+            await UpdateProxyRoleAssigments(proxyManagementRequest.EstateSsn);
+            return removed > 0;
+        });
     }
 
     public async Task UpdateProxyRoleAssigments(string estateSsn)
