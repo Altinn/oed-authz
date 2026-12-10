@@ -29,14 +29,17 @@ public static class AuthenticationServiceCollectionExtensions
                     options.DefaultScheme = Constants.MaskinportenOrAltinnAuthentication;
                     options.DefaultChallengeScheme = Constants.MaskinportenOrAltinnAuthentication;
                 })
-                // Add support for the Oauth2 with Maskinporten as issuer
+                // Validates tokens from the issuer at MaskinportenOauth2WellKnownEndpoint. Despite the scheme's name,
+                // that is the Altinn platform (platform.altinn.no / platform.tt02.altinn.no) in deployed environments,
+                // as set in dd-infrastructure. Only the local appsettings.json default points it at test.maskinporten.no.
                 .AddJwtBearer(Constants.MaskinportenAuthentication, options =>
                 {
                     options.MetadataAddress = maskinportenMetadataAddress;
                     options.TokenValidationParameters = CreateTokenValidationParameters();
                 })
-                // Add support for Oauth2 with Maskinporten as issuer (auxillary). Used to support "ver" as well as "test"
-                // in non-production environments
+                // Validates tokens from the issuer at MaskinportenAuxillaryOauth2WellKnownEndpoint. In deployed
+                // environments that is Maskinporten itself (maskinporten.no / test.maskinporten.no), production included,
+                // as set in dd-infrastructure. Only the local appsettings.json default points it at the TT02 Altinn platform.
                 .AddJwtBearer(Constants.MaskinportenAuxillaryAuthentication, options =>
                 {
                     options.MetadataAddress = maskinportenAuxillaryMetadataAddress;
