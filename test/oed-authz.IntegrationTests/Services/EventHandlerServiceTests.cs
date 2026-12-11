@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Altinn.Dd.InternalEvents;
 using Altinn.Dd.InternalEvents.Estate;
 using FakeItEasy;
@@ -33,7 +34,7 @@ public class EventHandlerServiceTests : IClassFixture<DatabaseFixture>, IAsyncLi
         var roleAssignmentsRepository = new RoleAssignmentsRepository(_dbContext);
 
         var proxyManagementService =
-            new ProxyManagementService(roleAssignmentsRepository);
+            new ProxyManagementService(roleAssignmentsRepository, NullLogger<ProxyManagementService>.Instance);
 
         _sut = new AltinnEventHandlerService(
             _dbContext,

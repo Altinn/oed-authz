@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using oed_authz.Infrastructure.Database;
@@ -23,7 +24,7 @@ public class ProxyManagementServiceRemoveTests(DatabaseFixture databaseFixture)
         await using var dbContext = CreateDbContext();
 
         // Act
-        var removed = await new ProxyManagementService(new RoleAssignmentsRepository(dbContext)).Remove(CreateRequest(estateSsn));
+        var removed = await new ProxyManagementService(new RoleAssignmentsRepository(dbContext), NullLogger<ProxyManagementService>.Instance).Remove(CreateRequest(estateSsn));
 
         // Assert
         removed.Should().BeTrue();
@@ -49,10 +50,10 @@ public class ProxyManagementServiceRemoveTests(DatabaseFixture databaseFixture)
         // One context per request, as with a double submit
         await using var firstContext = CreateDbContext();
         await using var secondContext = CreateDbContext();
-        var first = await new ProxyManagementService(new RoleAssignmentsRepository(firstContext)).Remove(CreateRequest(estateSsn));
+        var first = await new ProxyManagementService(new RoleAssignmentsRepository(firstContext), NullLogger<ProxyManagementService>.Instance).Remove(CreateRequest(estateSsn));
 
         // Act
-        var second = await new ProxyManagementService(new RoleAssignmentsRepository(secondContext)).Remove(CreateRequest(estateSsn));
+        var second = await new ProxyManagementService(new RoleAssignmentsRepository(secondContext), NullLogger<ProxyManagementService>.Instance).Remove(CreateRequest(estateSsn));
 
         // Assert
         first.Should().BeTrue();

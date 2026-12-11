@@ -1,4 +1,5 @@
-﻿using FakeItEasy;
+﻿using Microsoft.Extensions.Logging.Abstractions;
+using FakeItEasy;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using oed_authz.Infrastructure.Database;
@@ -25,7 +26,7 @@ public class UpdateProxyRoleAssignmentsTests : IClassFixture<DatabaseFixture>, I
         
         var roleAssignmentsRepository = new RoleAssignmentsRepository(_dbContext);
 
-        _sut = new ProxyManagementService(roleAssignmentsRepository);
+        _sut = new ProxyManagementService(roleAssignmentsRepository, NullLogger<ProxyManagementService>.Instance);
     }
 
     [Fact]

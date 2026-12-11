@@ -8,10 +8,14 @@ namespace oed_authz.Services;
 public class ProxyManagementService : IProxyManagementService
 {
     private readonly IRoleAssignmentsRepository _oedRoleRepositoryService;
+    private readonly ILogger<ProxyManagementService> _logger;
 
-    public ProxyManagementService(IRoleAssignmentsRepository oedRoleRepositoryService)
+    public ProxyManagementService(
+        IRoleAssignmentsRepository oedRoleRepositoryService,
+        ILogger<ProxyManagementService> logger)
     {
         _oedRoleRepositoryService = oedRoleRepositoryService;
+        _logger = logger;
     }
 
     public async Task Add(ProxyManagementRequest proxyManagementRequest)
@@ -44,9 +48,26 @@ public class ProxyManagementService : IProxyManagementService
         };
 
         var removed = await _oedRoleRepositoryService.RemoveRoleAssignment(roleAssignment);
-        await UpdateProxyRoleAssigments(proxyManagementRequest.EstateSsn);
+        if (removed == 0)
+        {
+            await UpdateProxyRoleAssigments(proxyManagementRequest.EstateSsn);
+            return false;
+        }
 
-        return removed > 0;
+        // The delete is committed. A failure here must not answer 500: the caller's retry would then find
+        // nothing to delete, get a 404, and oed would never tell the recipient the proxy was removed.
+        try
+        {
+            await UpdateProxyRoleAssigments(proxyManagementRequest.EstateSsn);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex,
+                "Removed an individual proxy in estate {EstateSsn}, but updating the collective proxy roles failed; they stay as they were until the estate's next update",
+                SsnUtils.TruncateSsn(proxyManagementRequest.EstateSsn));
+        }
+
+        return true;
     }
 
     public async Task UpdateProxyRoleAssigments(string estateSsn)

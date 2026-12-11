@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -34,10 +35,10 @@ public class ProxyManagementServiceAddTests(DatabaseFixture databaseFixture)
         // One context per request, as with a double submit
         await using var firstContext = CreateDbContext();
         await using var secondContext = CreateDbContext();
-        await new ProxyManagementService(new RoleAssignmentsRepository(firstContext)).Add(CreateRequest(estateSsn));
+        await new ProxyManagementService(new RoleAssignmentsRepository(firstContext), NullLogger<ProxyManagementService>.Instance).Add(CreateRequest(estateSsn));
 
         // Act
-        var act = () => new ProxyManagementService(new RoleAssignmentsRepository(secondContext)).Add(CreateRequest(estateSsn));
+        var act = () => new ProxyManagementService(new RoleAssignmentsRepository(secondContext), NullLogger<ProxyManagementService>.Instance).Add(CreateRequest(estateSsn));
 
         // Assert
         // AuthorizationController.AddProxy maps exactly this shape to 409 Conflict
