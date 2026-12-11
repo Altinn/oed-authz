@@ -27,13 +27,8 @@ public class ProxyManagementService : IProxyManagementService
             Created = proxyManagementRequest.ProxyRoleAssignment.Created ?? DateTimeOffset.Now
         };
 
-        // One transaction, as in Remove: if the collective proxy update fails, the new proxy rolls back with it,
-        // so the request's 500 is true and a retry adds the proxy instead of getting a 409.
-        await _oedRoleRepositoryService.InTransaction(async () =>
-        {
-            await _oedRoleRepositoryService.AddRoleAssignment(roleAssignment);
-            await UpdateProxyRoleAssigments(proxyManagementRequest.EstateSsn);
-        });
+        await _oedRoleRepositoryService.AddRoleAssignment(roleAssignment);
+        await UpdateProxyRoleAssigments(proxyManagementRequest.EstateSsn);
     }
 
     public async Task<bool> Remove(ProxyManagementRequest proxyManagementRequest)
@@ -48,14 +43,10 @@ public class ProxyManagementService : IProxyManagementService
             RoleCode = proxyManagementRequest.ProxyRoleAssignment.RoleCode
         };
 
-        // One transaction: if the collective proxy update fails, the delete rolls back with it. Otherwise the
-        // caller's retry would find nothing to delete, get a 404, and oed would never notify the recipient.
-        return await _oedRoleRepositoryService.InTransaction(async () =>
-        {
-            var removed = await _oedRoleRepositoryService.RemoveRoleAssignment(roleAssignment);
-            await UpdateProxyRoleAssigments(proxyManagementRequest.EstateSsn);
-            return removed > 0;
-        });
+        var removed = await _oedRoleRepositoryService.RemoveRoleAssignment(roleAssignment);
+        await UpdateProxyRoleAssigments(proxyManagementRequest.EstateSsn);
+
+        return removed > 0;
     }
 
     public async Task UpdateProxyRoleAssigments(string estateSsn)

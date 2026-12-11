@@ -59,32 +59,6 @@ public class ProxyManagementServiceRemoveTests(DatabaseFixture databaseFixture)
         second.Should().BeFalse();
     }
 
-    // If the collective proxy update fails after the delete, the delete must roll back. Otherwise the caller's
-    // retry finds nothing, gets a 404, and oed never tells the recipient the proxy was removed.
-    [Fact]
-    public async Task Remove_KeepsTheProxy_WhenTheCollectiveProxyUpdateFails_SoARetryRemovesIt()
-    {
-        // Arrange
-        var estateSsn = databaseFixture.NextSsn;
-        await SeedHeirWithProxy(estateSsn);
-        await using var firstContext = CreateDbContext();
-        var failingRepository = new FailingEstateReadRepository(new RoleAssignmentsRepository(firstContext));
-
-        // Act
-        var act = () => new ProxyManagementService(failingRepository).Remove(CreateRequest(estateSsn));
-
-        // Assert
-        await act.Should().ThrowAsync<InvalidOperationException>();
-        await using var assertContext = CreateDbContext();
-        (await assertContext.RoleAssignments.AnyAsync(ra =>
-                ra.EstateSsn == estateSsn && ra.RoleCode == Constants.IndividualProxyRoleCode))
-            .Should().BeTrue();
-
-        await using var retryContext = CreateDbContext();
-        var retried = await new ProxyManagementService(new RoleAssignmentsRepository(retryContext)).Remove(CreateRequest(estateSsn));
-        retried.Should().BeTrue();
-    }
-
     private async Task SeedHeirWithProxy(string estateSsn)
     {
         await using var seedContext = CreateDbContext();

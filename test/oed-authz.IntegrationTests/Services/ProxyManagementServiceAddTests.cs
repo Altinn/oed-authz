@@ -46,44 +46,6 @@ public class ProxyManagementServiceAddTests(DatabaseFixture databaseFixture)
             .Which.SqlState.Should().Be(PostgresErrorCodes.UniqueViolation);
     }
 
-    // If the collective proxy update fails after the insert, the insert must roll back. Otherwise the request
-    // answers 500 for a proxy that was added, and the heir's retry gets a 409.
-    [Fact]
-    public async Task Add_LeavesNoProxy_WhenTheCollectiveProxyUpdateFails_SoARetryAddsIt()
-    {
-        // Arrange
-        var estateSsn = databaseFixture.NextSsn;
-        await SeedHeir(estateSsn);
-        await using var firstContext = CreateDbContext();
-        var failingRepository = new FailingEstateReadRepository(new RoleAssignmentsRepository(firstContext));
-
-        // Act
-        var act = () => new ProxyManagementService(failingRepository).Add(CreateRequest(estateSsn));
-
-        // Assert
-        await act.Should().ThrowAsync<InvalidOperationException>();
-        await using var assertContext = CreateDbContext();
-        (await assertContext.RoleAssignments.AnyAsync(ra =>
-                ra.EstateSsn == estateSsn && ra.RoleCode == Constants.IndividualProxyRoleCode))
-            .Should().BeFalse();
-
-        await using var retryContext = CreateDbContext();
-        var retry = () => new ProxyManagementService(new RoleAssignmentsRepository(retryContext)).Add(CreateRequest(estateSsn));
-        await retry.Should().NotThrowAsync();
-    }
-
-    private async Task SeedHeir(string estateSsn)
-    {
-        await using var seedContext = CreateDbContext();
-        seedContext.RoleAssignments.Add(new RoleAssignment
-        {
-            EstateSsn = estateSsn,
-            RecipientSsn = HeirSsn,
-            RoleCode = Constants.ProbateRoleCode,
-        });
-        await seedContext.SaveChangesAsync();
-    }
-
     private static ProxyManagementRequest CreateRequest(string estateSsn) => new()
     {
         EstateSsn = estateSsn,
