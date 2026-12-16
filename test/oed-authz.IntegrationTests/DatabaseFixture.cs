@@ -11,7 +11,7 @@ public class DatabaseFixture : IAsyncLifetime
 {
     private long _ssn;
     private readonly PostgreSqlContainer _container =
-        new PostgreSqlBuilder()
+        new PostgreSqlBuilder("postgres:16-alpine")
             .Build();
 
     public readonly string PreSeededEstateSsn = "12345678901";
